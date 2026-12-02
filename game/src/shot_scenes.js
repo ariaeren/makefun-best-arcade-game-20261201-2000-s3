@@ -186,9 +186,20 @@ export function playUntilOver(world, limit = 600, pilot = makePilot(world.seed +
   return world;
 }
 
+/** The gap to the closest live mine: the drama a still frame should be caught holding. */
+function threatGap(world) {
+  let gap = Infinity;
+  for (const body of world.bodies) {
+    if (body.kind !== 'mine' || body.born > 0) continue;
+    const near = Math.hypot(body.x - world.skiff.x, body.y - world.skiff.y) - body.radius;
+    if (near < gap) gap = near;
+  }
+  return gap;
+}
+
 /**
  * Stages one photographed scene by name, playing the rules forward to it. Each scene names the moment it
- * wants — a live chain, a closed ring, a lost run — and the pilot plays until that moment arrives.
+ * wants — a live chain with danger arriving, a closed ring, a lost run — and the pilot plays until it.
  */
 export function stageScene(name, world) {
   world.demo = name === 'title';
@@ -197,12 +208,14 @@ export function stageScene(name, world) {
     return 'attract screen, field in play';
   }
   if (name === 'cover') {
-    playUntil(world, (g) => g.ledger.chain >= 11 && g.bodies.length >= 26, 90, makePilot(world.seed + 5));
-    return `cover: wave ${world.ledger.wave}, chain ${world.ledger.chain}, ${world.bodies.length} bodies`;
+    // The moment worth printing: a chain running, a crowd of bodies, and a mine already on its way.
+    playUntil(world, (g) => g.ledger.chain >= 10 && g.bodies.length >= 26 && threatGap(g) < 210, 90, makePilot(world.seed + 5));
+    return `cover: wave ${world.ledger.wave}, chain ${world.ledger.chain}, ${world.bodies.length} bodies, threat ${Math.round(threatGap(world))}px`;
   }
   if (name === 'late') {
-    playUntil(world, (g) => g.ledger.wave >= 11, 220, makePilot(world.seed + 17));
-    return `late: wave ${world.ledger.wave}, ring ${Math.round(world.arena.radius)}px, ${world.skiff.lives} lives`;
+    // Caught while the wave's own announcement is still on screen: the escalation says itself.
+    playUntil(world, (g) => g.ledger.wave >= 11 && g.banner !== null && g.banner.life > 0.9 && g.banner.life < 1.8, 220, makePilot(world.seed + 17));
+    return `late: wave ${world.ledger.wave}, ring ${Math.round(world.arena.radius)}px, ${world.skiff.lives} lives, banner ${world.banner ? Math.round(world.banner.life * 10) / 10 : 0}`;
   }
   if (name === 'over') {
     playUntilOver(world, 420, makePilot(world.seed + 29));

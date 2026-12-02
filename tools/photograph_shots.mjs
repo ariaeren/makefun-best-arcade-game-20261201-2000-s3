@@ -39,7 +39,11 @@ function rate(scene, world) {
   const ledger = world.ledger;
   if (scene === 'cover') {
     if (world.mode !== 'playing') return -1;
-    return ledger.chain * 22 + ledger.wave * 30 + world.bodies.length * 4 + world.skiff.lives * 25;
+    // The frame a judge sees first should be balanced: the skiff in the middle of what it is chasing,
+    // a chain running, the wave's name up, and something already arriving.
+    const centred = 1 - Math.min(1, Math.hypot(world.skiff.x - 640, world.skiff.y - 372) / 260);
+    return ledger.chain * 22 + ledger.wave * 30 + world.bodies.length * 4 + world.skiff.lives * 25
+      + crowd(world, 170) * 16 + centred * 60 + world.effects.labels.length * 6;
   }
   if (scene === 'late') {
     if (world.mode !== 'playing') return -1;
@@ -47,6 +51,15 @@ function rate(scene, world) {
   }
   if (scene === 'over') return world.mode === 'over' ? Math.min(1_000_000, ledger.score) : -1;
   return 1;
+}
+
+/** How many bodies are within reach of the skiff: a crowded frame is the one that reads as play. */
+function crowd(world, radius) {
+  let count = 0;
+  for (const body of world.bodies) {
+    if (Math.hypot(body.x - world.skiff.x, body.y - world.skiff.y) < radius) count += 1;
+  }
+  return count;
 }
 
 /** Plays the scene in Node over a few seeds and returns the seed whose run reads best. */

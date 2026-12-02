@@ -70,10 +70,10 @@ export function floatLabel(effects, x, y, text, color, size, rise = 44, life = 0
   // only the newest few are kept, so a fast chain reads as a flurry, not as noise.
   let lift = 0;
   for (const other of effects.labels) {
-    if (Math.abs(other.x - x) < 130 && Math.abs(other.y - y - lift) < 24) lift -= 26;
+    if (Math.abs(other.x - x) < 150 && Math.abs(other.y - y - lift) < 30) lift -= 34;
   }
   effects.labels.push({ x, y: y + lift, text, color, size, rise, life, max: life });
-  if (effects.labels.length > 4) effects.labels.shift();
+  if (effects.labels.length > 2) effects.labels.shift();
 }
 
 /** Jolts the whole view. `magnitude` is pixels of travel. */

@@ -8,9 +8,9 @@ import { attachInput } from './read_input.js';
 import { shakeOffset } from './burst_effects.js';
 import { drawArenaRing, drawBackplate, drawBodies, drawEffects, drawPoleTethers, drawSkiff, drawTint } from './paint_field.js';
 import { drawBanner, drawLives, drawLegend, drawScoreBar, drawStatusBand, drawWaveTag } from './paint_hud.js';
-import { drawOverCard, drawPauseCard, drawTitleCard } from './paint_cards.js';
+import { drawOverCard, drawPauseCard, drawTitleCard, drawBezel } from './paint_cards.js';
 import { openAudio, setMuted, isMuted } from './sound_synthesizer.js';
-import { stageScene } from './shot_scenes.js';
+import { stageScene, makePilot, pilotOrder } from './shot_scenes.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -25,8 +25,31 @@ canvas.height = Math.round(STAGE.height * pixelRatio);
 const world = createWorld(seed);
 const input = attachInput(window);
 
+// A read-only window on the run, for the browser play-test that proves the game is playable: it exposes
+// the numbers, never the objects, and changes nothing about how the game plays.
+window.__debug = {
+  mode: () => world.mode,
+  score: () => world.ledger.score,
+  wave: () => world.ledger.wave,
+  lives: () => world.skiff.lives,
+  bodies: () => world.bodies.length,
+  chain: () => world.ledger.chain,
+};
+
 /** One simulation tick, with the screen changes the player's buttons cause. */
+const attract = makePilot(3);
+
 function tick(dt, order) {
+  // On the attract screen the game plays itself, so the title is always a live field, never a still.
+  if (world.mode === MODE.TITLE) {
+    if (order.start) {
+      openAudio();
+      startRun(world);
+      return;
+    }
+    stepWorld(world, dt, pilotOrder(world, attract));
+    return;
+  }
   if (order.mute) setMuted(!isMuted());
   if (order.start && world.mode === MODE.TITLE) {
     openAudio();
@@ -79,6 +102,7 @@ function paint(time) {
   if (world.mode === MODE.TITLE) drawTitleCard(ctx, world, time);
   if (world.mode === MODE.PAUSE) drawPauseCard(ctx, world);
   if (world.mode === MODE.OVER) drawOverCard(ctx, world, time);
+  drawBezel(ctx, world);
 }
 
 if (shotName) {

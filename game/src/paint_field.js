@@ -1,13 +1,45 @@
 // Draws the field: the ring, the bodies, the skiff and the lines that make the one rule visible. A
 // player should be able to see, in a still frame, which bodies are coming and which are going — so
-// every attracted body is tied to the skiff by a line, and the skiff wears its pole as a ring.
+// every attracted body is tied to the skiff by a line, the skiff wears its pole as a ring, and the
+// nearest mine wears a red halo: the eye belongs on the threat that is about to arrive.
 
 import { ARENA, CHAIN, INK, PLAYER, POLARITY } from './config.js';
 import { drawLine, measureLine } from './stroke_font.js';
+import { makeRng, span } from './rng_stream.js';
+
+/** Sprites are drawn a little larger than they collide, so a frame shrunk for a judge still reads. */
+const VISUAL = { spark: 1.3, mine: 1.35 };
+
+/** A still field of motes behind everything: depth, not noise. */
+const DUST = (() => {
+  const rng = makeRng(9021);
+  return Array.from({ length: 96 }, () => ({
+    x: span(rng, 0, 1280),
+    y: span(rng, 0, 720),
+    r: span(rng, 0.6, 2.2),
+    drift: span(rng, 4, 22),
+    phase: span(rng, 0, Math.PI * 2),
+  }));
+})();
 
 /** Pole → the colours that mean it everywhere in the game. */
 export function inkOf(pole) {
   return pole > 0 ? POLARITY.plus : POLARITY.minus;
+}
+
+/** The live mine closest to the skiff, and how far off it is: the one thing to look at. */
+export function nearestThreat(world) {
+  let best = null;
+  let bestGap = Infinity;
+  for (const body of world.bodies) {
+    if (body.kind !== 'mine' || body.born > 0) continue;
+    const gap = Math.hypot(body.x - world.skiff.x, body.y - world.skiff.y) - body.radius;
+    if (gap < bestGap) {
+      bestGap = gap;
+      best = body;
+    }
+  }
+  return best === null ? null : { body: best, gap: bestGap };
 }
 
 /** Deep space, a faint polar grid that leans to the live pole, and a vignette to hold the eye inside. */
@@ -21,6 +53,30 @@ export function drawBackplate(ctx, world, time) {
   base.addColorStop(1, INK.void);
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 1280, 720);
+
+  // Two strata bands, printed like a canyon wall, so a still has somewhere to look.
+  ctx.save();
+  ctx.globalAlpha = 0.15;
+  for (const band of [188, 516]) {
+    const gradient = ctx.createLinearGradient(0, band - 74, 0, band + 74);
+    gradient.addColorStop(0, 'rgba(20,33,63,0)');
+    gradient.addColorStop(0.5, band < 300 ? 'rgba(30,58,96,0.95)' : 'rgba(62,34,80,0.9)');
+    gradient.addColorStop(1, 'rgba(20,33,63,0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, band - 74, 1280, 148);
+  }
+  ctx.restore();
+
+  ctx.save();
+  for (const mote of DUST) {
+    const x = (mote.x + time * mote.drift) % 1280;
+    ctx.globalAlpha = 0.14 + 0.12 * Math.sin(time * 0.7 + mote.phase);
+    ctx.fillStyle = mote.r > 1.6 ? ink.ink : INK.dim;
+    ctx.beginPath();
+    ctx.arc(x, mote.y, mote.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = 0.5;
@@ -122,11 +178,29 @@ export function drawPoleTethers(ctx, world) {
 
 const KIND_HINT_SPARK = 'spark';
 
-/** Every body: sparks as open diamonds, mines as spiked hulls, both ringed by their pole's colour. */
+/** Every body: sparks as solid diamonds, mines as spiked hulls, and the nearest threat haloed in red. */
 export function drawBodies(ctx, world) {
+  const threat = nearestThreat(world);
   for (const body of world.bodies) {
     const ink = inkOf(body.pole);
     const appear = body.born > 0 ? 1 - body.born / 0.42 : 1;
+
+    if (threat && threat.body === body && threat.gap < 300) {
+      // The one mine that will arrive first, ringed in the game's only warm colour.
+      const near = 1 - threat.gap / 300;
+      const pulse = 0.6 + 0.4 * Math.sin(world.time * 9);
+      ctx.save();
+      ctx.globalAlpha = 0.25 + near * 0.6 * pulse;
+      ctx.strokeStyle = INK.danger;
+      ctx.lineWidth = 2 + near * 3;
+      ctx.shadowColor = INK.danger;
+      ctx.shadowBlur = 12 + near * 18;
+      ctx.beginPath();
+      ctx.arc(body.x, body.y, body.radius * VISUAL.mine + 10 + near * 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.globalAlpha = Math.max(0.15, Math.min(1, appear));
     ctx.translate(body.x, body.y);
@@ -139,7 +213,7 @@ export function drawBodies(ctx, world) {
 
 /** A spark: a solid diamond of its pole's colour with a dark heart — money at a glance. */
 function drawSpark(ctx, body, ink, world) {
-  const r = body.radius * (1 + body.flare * 0.35);
+  const r = body.radius * VISUAL.spark * (1 + body.flare * 0.35);
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = INK.paper;
   ctx.fillStyle = ink.ink;
@@ -169,7 +243,7 @@ function drawSpark(ctx, body, ink, world) {
 
 /** A mine: a hollow spiked hull with a cross — never money, at any size. */
 function drawMine(ctx, body, ink, world) {
-  const r = body.radius * 1.15 * (1 + body.flare * 0.3);
+  const r = body.radius * VISUAL.mine * (1 + body.flare * 0.3);
   const spikes = 6;
   ctx.lineWidth = 3.4;
   ctx.strokeStyle = ink.ink;

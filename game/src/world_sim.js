@@ -31,7 +31,6 @@ export function createWorld(seed = 1) {
     bodies: [],
     plan: null,
     banner: null,
-    bannerLife: 0,
     pulseCool: 0,
     overAt: 0,
     lastKiller: null,
@@ -74,8 +73,7 @@ function openWave(world, number) {
   const carry = world.bodies.filter((body) => body.alive && body.kind === KIND_MINE).slice(0, 26);
   world.bodies = [...carry, ...incoming].slice(0, 130);
   beginWave(world.ledger, number);
-  world.banner = { title: `WAVE ${String(number).padStart(2, '0')}`, sub: world.plan.formation, life: 2.1 };
-  world.bannerLife = WAVE.bannerSeconds;
+  world.banner = { title: `WAVE ${String(number).padStart(2, '0')}`, sub: world.plan.formation, life: 2.4, max: 2.4 };
   world.ledger.waveClean = true;
 }
 
@@ -91,6 +89,7 @@ export function stepWorld(world, dt, order) {
 
   updateArena(world.arena, dt);
   world.pulseCool = Math.max(0, world.pulseCool - dt);
+  if (world.banner !== null) world.banner.life = Math.max(0, world.banner.life - dt);
 
   if (world.mode === MODE.OVER) {
     driftField(world, dt * 0.35);
@@ -243,11 +242,10 @@ function grabFx(world, body, paid) {
   const ink = body.pole > 0 ? '#ffbe3d' : '#33e7ff';
   sparkBurst(world.effects, body.x, body.y, ink, 8, 200, Math.PI * 2, 0.36, 2.2);
   shockwave(world.effects, body.x, body.y, 50, ink, 0.28, 3);
-  // One line per grab, written where the spark was: the nerve bonus replaces the plain pay, it never
-  // stacks on top of it.
+  // One line per grab, written where the spark was and small enough to stay under the ship.
   const text = paid.labels.length > 1 ? paid.labels[1] : paid.labels[0];
   const colour = paid.labels.length > 1 ? '#ff3f6e' : ink;
-  floatLabel(world.effects, body.x, body.y - 24, text, colour, 17 + Math.min(9, paid.multiplier));
+  floatLabel(world.effects, body.x, body.y - 22, text, colour, 14 + Math.min(6, paid.multiplier), 30, 0.55);
 }
 
 function woundFx(world, body) {
@@ -277,9 +275,10 @@ function chainLapse(world) {
 function waveClearFx(world, paid) {
   const arena = world.arena;
   // Written above the ring, where it cannot sit on top of the field the player is still reading.
-  const above = Math.max(148, arena.cy - arena.radius - 42);
-  floatLabel(world.effects, arena.cx, above, `WAVE CLEAR +${paid.points}`, '#5df2b6', 22, 26, 1.5);
-  if (paid.perfect) floatLabel(world.effects, arena.cx, above - 30, 'UNTOUCHED', '#ffd166', 17, 22, 1.7);
+  // Written under the centre, so the wave's own announcement stays the loudest thing on the screen.
+  const below = Math.min(arena.cy + arena.radius * 0.62, 556);
+  floatLabel(world.effects, arena.cx, below, `WAVE CLEAR +${paid.points}`, '#5df2b6', 22, 22, 1.5);
+  if (paid.perfect) floatLabel(world.effects, arena.cx, below + 30, 'UNTOUCHED', '#ffd166', 17, 18, 1.7);
   shockwave(world.effects, arena.cx, arena.cy, arena.radius, '#5df2b6', 0.7, 5);
   kick(world.effects, 6);
 }

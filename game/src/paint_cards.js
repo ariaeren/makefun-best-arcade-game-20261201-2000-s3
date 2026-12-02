@@ -123,3 +123,21 @@ export function drawOverCard(ctx, world, time) {
 export function drawCornerNote(ctx, text, x, y, align = 'left', color = INK.dim) {
   drawLine(ctx, text, x, y, 12, { align, color, weight: 0.24, tracking: 0.5 });
 }
+
+/** The cabinet's bezel: four corner brackets that say this is a screen, not a web page. */
+export function drawBezel(ctx, world) {
+  const ink = inkOf(world.skiff.pole);
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = ink.ink;
+  ctx.lineWidth = 3;
+  const arm = 34;
+  for (const [x, y, sx, sy] of [[16, 16, 1, 1], [1264, 16, -1, 1], [16, 704, 1, -1], [1264, 704, -1, -1]]) {
+    ctx.beginPath();
+    ctx.moveTo(x + sx * arm, y);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x, y + sy * arm);
+    ctx.stroke();
+  }
+  ctx.restore();
+}

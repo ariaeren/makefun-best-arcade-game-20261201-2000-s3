@@ -85,13 +85,14 @@ export function drawStatusBand(ctx, world) {
 export function drawBanner(ctx, world) {
   const banner = world.banner;
   if (!banner || banner.life <= 0) return;
-  const t = banner.life / 2.1;
-  const alpha = t > 0.8 ? (1 - t) / 0.2 : Math.min(1, t * 2.4);
-  const rise = (1 - Math.min(1, t * 2)) * 12;
+  const left = banner.life / banner.max;
+  // In fast, out slow, with the formation's name under it: the player always knows which wave they are in.
+  const alpha = left > 0.86 ? (1 - left) / 0.14 : Math.min(1, left * 3);
+  const rise = (1 - left) * 14;
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-  drawLine(ctx, banner.title, 640, 196 + rise, 54, { align: 'center', color: INK.paper, weight: 0.15, glow: 26, tracking: 0.4 });
-  drawLine(ctx, banner.sub, 640, 262 + rise, 24, { align: 'center', color: INK.warn, weight: 0.18, glow: 12, tracking: 0.8 });
+  drawLine(ctx, banner.title, 640, 150 + rise, 52, { align: 'center', color: INK.paper, weight: 0.15, glow: 26, tracking: 0.4 });
+  drawLine(ctx, banner.sub, 640, 214 + rise, 24, { align: 'center', color: INK.warn, weight: 0.18, glow: 12, tracking: 0.8 });
   ctx.restore();
 }
 
@@ -103,7 +104,7 @@ export function drawLegend(ctx, world) {
   chip(ctx, 24, y, ink.ink, 'YOU');
   chip(ctx, 104, y, other.ink, 'ATTRACTED');
   chip(ctx, 276, y, ink.ink, 'REPELLED');
-  drawLine(ctx, 'A MINE ENDS A LIFE', 1256, y + 4, 13, { align: 'right', color: INK.danger, weight: 0.22, tracking: 0.4, alpha: 0.85 });
+  drawLine(ctx, 'MAGNETRON  ·  A MINE ENDS A LIFE', 1256, y + 4, 13, { align: 'right', color: INK.danger, weight: 0.22, tracking: 0.4, alpha: 0.9 });
 }
 
 function chip(ctx, x, y, color, text) {
