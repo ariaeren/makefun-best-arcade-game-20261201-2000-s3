@@ -1,0 +1,124 @@
+// The attract screen, the pause, and the game-over card — the three screens that show an arcade game is
+// complete: a title with its rules, and an end that states the final score, the wave it reached and what
+// caught the skiff. Everything is drawn from the game's own letterforms on top of the live field.
+
+import { INK, POLARITY } from './config.js';
+import { drawLine } from './stroke_font.js';
+import { inkOf } from './paint_field.js';
+
+const TITLE = 'MAGNETRON';
+const RULE = 'YOU ATTRACT WHAT YOU OPPOSE';
+
+/** A dark wash so the cards stay readable over a busy field, leaving the ring visible. */
+function scrim(ctx, strength = 0.62) {
+  ctx.save();
+  const gradient = ctx.createRadialGradient(640, 360, 120, 640, 360, 780);
+  gradient.addColorStop(0, `rgba(4,6,14,${strength * 0.55})`);
+  gradient.addColorStop(1, `rgba(3,4,10,${strength})`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 1280, 720);
+  ctx.restore();
+}
+
+/** A double keyline frame, the way a cabinet's bezel is printed. */
+function frame(ctx, x, y, width, height, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 0.9;
+  ctx.strokeRect(x, y, width, height);
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + 8, y + 8, width - 16, height - 16);
+  ctx.restore();
+}
+
+/** The title screen: name, the one rule, the controls, and what to press. */
+export function drawTitleCard(ctx, world, time) {
+  scrim(ctx, 0.7);
+  const ink = inkOf(world.skiff.pole);
+  frame(ctx, 300, 96, 680, 528, ink.ink);
+
+  drawLine(ctx, 'POLARITY ARCADE', 640, 130, 17, { align: 'center', color: INK.dim, weight: 0.2, tracking: 1 });
+  drawLine(ctx, TITLE, 640, 162, 86, { align: 'center', color: INK.paper, weight: 0.14, glow: 30, tracking: 0.34 });
+  ctx.save();
+  ctx.globalAlpha = 0.75;
+  drawLine(ctx, TITLE, 640, 166, 86, { align: 'center', color: ink.glow, weight: 0.14, glow: 40, tracking: 0.34 });
+  ctx.restore();
+
+  drawLine(ctx, RULE, 640, 268, 27, { align: 'center', color: ink.ink, weight: 0.18, glow: 16, tracking: 0.5 });
+
+  const lines = [
+    ['W A S D  /  ARROWS', 'FLY THE SKIFF'],
+    ['SPACE  /  CLICK', 'FLIP POLARITY'],
+    ['SHIFT  /  RIGHT CLICK', 'PURGE PULSE — SPENDS THE CHAIN'],
+    ['GRAB SPARKS', 'CHAIN PAYS UP TO X9'],
+    ['TOUCH A MINE', 'LOSE A LIFE'],
+  ];
+  lines.forEach(([key, what], index) => {
+    const y = 320 + index * 38;
+    drawLine(ctx, key, 356, y, 16, { color: POLARITY.minus.ink, weight: 0.2, tracking: 0.35 });
+    drawLine(ctx, what, 640, y, 16, { color: INK.paper, weight: 0.2, tracking: 0.35 });
+  });
+
+  const beat = 0.55 + 0.45 * Math.sin(time * 4);
+  drawLine(ctx, 'PRESS ENTER TO PLAY', 640, 546, 30, { align: 'center', color: INK.paper, weight: 0.17, glow: 22 * beat, alpha: 0.5 + beat * 0.5 });
+  if (world.ledger.best > 0) {
+    drawLine(ctx, `BEST ${world.ledger.best.toLocaleString('en-US')}`, 640, 592, 18, { align: 'center', color: INK.warn, weight: 0.2, tracking: 0.5 });
+  }
+}
+
+/** Pause: the field holds, the reason says why. */
+export function drawPauseCard(ctx, world) {
+  scrim(ctx, 0.5);
+  const ink = inkOf(world.skiff.pole);
+  frame(ctx, 440, 260, 400, 170, ink.ink);
+  drawLine(ctx, 'PAUSED', 640, 300, 46, { align: 'center', color: INK.paper, weight: 0.15, glow: 20, tracking: 0.5 });
+  drawLine(ctx, 'P  RESUME      R  RESTART', 640, 372, 17, { align: 'center', color: INK.dim, weight: 0.2, tracking: 0.4 });
+}
+
+/**
+ * The end of a run: the final score in the largest type the game has, the wave it reached, the best
+ * chain, and the mine that ended it — so every death has a stated reason.
+ */
+export function drawOverCard(ctx, world, time) {
+  scrim(ctx, 0.74);
+  frame(ctx, 286, 92, 708, 536, INK.danger);
+
+  drawLine(ctx, 'GAME OVER', 640, 128, 62, { align: 'center', color: INK.danger, weight: 0.14, glow: 26, tracking: 0.4 });
+  drawLine(ctx, 'FINAL SCORE', 640, 216, 18, { align: 'center', color: INK.dim, weight: 0.2, tracking: 0.9 });
+  drawLine(ctx, world.ledger.score.toLocaleString('en-US'), 640, 242, 74, { align: 'center', color: INK.paper, weight: 0.14, glow: 24, tracking: 0.24 });
+
+  const rows = [
+    ['WAVE REACHED', String(world.ledger.wave).padStart(2, '0')],
+    ['BEST CHAIN', `X${Math.min(9, 1 + Math.floor(world.ledger.bestChain / 2))}  /  ${world.ledger.bestChain} IN A ROW`],
+    ['SPARKS BANKED', String(world.ledger.sparks)],
+    ['NERVE GRABS', String(world.ledger.nerve)],
+    ['RUN LENGTH', `${Math.floor(world.runTime)} SEC`],
+    ['PERSONAL BEST', world.ledger.best.toLocaleString('en-US')],
+  ];
+  rows.forEach(([label, value], index) => {
+    const y = 344 + index * 32;
+    drawLine(ctx, label, 330, y, 15, { color: INK.dim, weight: 0.22, tracking: 0.45 });
+    drawLine(ctx, value, 950, y, 17, { align: 'right', color: INK.paper, weight: 0.2, tracking: 0.3 });
+  });
+
+  const killer = world.lastKiller;
+  if (killer) {
+    const ink = inkOf(killer.pole);
+    drawLine(ctx, `CAUGHT BY A MINE  ·  ${ink.name} POLE  ·  WAVE ${String(world.ledger.wave).padStart(2, '0')} ${killer.formation}`, 640, 556, 14, {
+      align: 'center',
+      color: ink.ink,
+      weight: 0.24,
+      tracking: 0.35,
+    });
+  }
+
+  const beat = 0.5 + 0.5 * Math.sin(time * 4.5);
+  drawLine(ctx, 'PRESS R TO RUN IT AGAIN', 640, 590, 24, { align: 'center', color: INK.good, weight: 0.18, glow: 18 * beat, alpha: 0.55 + beat * 0.45 });
+}
+
+/** A thin strip of type used by the HUD for the run clock and the seed. */
+export function drawCornerNote(ctx, text, x, y, align = 'left', color = INK.dim) {
+  drawLine(ctx, text, x, y, 12, { align, color, weight: 0.24, tracking: 0.5 });
+}

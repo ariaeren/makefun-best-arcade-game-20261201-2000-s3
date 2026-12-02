@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAGNETRON — Polarity Arcade</title>
+<meta name="description" content="MAGNETRON: an original polarity arcade game. You attract what you oppose — flip the pole to pull sparks in, purge the field, and keep the chain alive while the ring closes.">
+<style>
+  html, body { margin: 0; height: 100%; background: #04060f; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  /* The field is a fixed 1280x720 board, letterboxed into any window, so the play area never changes shape. */
+  #game {
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    display: block;
+    background: #04060f;
+    image-rendering: auto;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  /* Announced, never shown: what a screen reader is told as the run changes. */
+  #say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720" aria-label="MAGNETRON: fly with W A S D, flip polarity with SPACE, purge with SHIFT. Grab sparks, avoid mines."></canvas>
+<p id="say" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

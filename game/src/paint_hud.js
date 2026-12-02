@@ -1,0 +1,153 @@
+// The cabinet's face: the score across the top, the wave number under it on the left, the lives in the
+// right corner, the chain the player is running on the left of the bar, the purge on the right, and the
+// pole the skiff is holding in the middle. All of it in the game's own letterforms.
+
+import { CHAIN, INK, PLAYER, POLARITY, PULSE } from './config.js';
+import { drawLine, measureLine } from './stroke_font.js';
+import { inkOf } from './paint_field.js';
+
+/** Score across the top centre, the biggest thing on the screen apart from the field. */
+export function drawScoreBar(ctx, world) {
+  const ledger = world.ledger;
+  const ink = inkOf(world.skiff.pole);
+  const score = ledger.score.toLocaleString('en-US');
+
+  panel(ctx, 430, 12, 420, 74, ink.ink);
+  drawLine(ctx, 'SCORE', 640, 22, 15, { align: 'center', color: INK.dim, weight: 0.18, tracking: 0.55 });
+  drawLine(ctx, score, 640, 40, 42, { align: 'center', color: INK.paper, weight: 0.17, glow: 18, tracking: 0.2 });
+
+  const multiplier = Math.min(CHAIN.maxMultiplier, 1 + Math.floor(ledger.chain / 2));
+  if (multiplier > 1) {
+    const tag = `CHAIN X${multiplier}`;
+    drawLine(ctx, tag, 640, 92, 20, { align: 'center', color: ink.ink, weight: 0.2, glow: 14 });
+  }
+}
+
+/** Wave number and formation, upper left: the run's place, in words. */
+export function drawWaveTag(ctx, world) {
+  const wave = world.ledger.wave;
+  const formation = world.plan ? world.plan.formation : '';
+  panel(ctx, 22, 14, 232, 74, INK.line);
+  drawLine(ctx, `WAVE ${String(wave).padStart(2, '0')}`, 40, 26, 27, { color: INK.paper, weight: 0.17, glow: 10 });
+  drawLine(ctx, formation, 40, 60, 16, { color: INK.warn, weight: 0.18, tracking: 0.45 });
+
+  const sparks = world.bodies.reduce((count, body) => count + (body.kind === 'spark' ? 1 : 0), 0);
+  drawLine(ctx, `${sparks} SPARK${sparks === 1 ? '' : 'S'} LEFT`, 40, 84 - 12, 12, { color: INK.dim, weight: 0.2, tracking: 0.4 });
+}
+
+/** Lives in the right corner, drawn as little skiffs rather than a number. */
+export function drawLives(ctx, world) {
+  panel(ctx, 1026, 14, 232, 74, INK.line);
+  drawLine(ctx, 'LIVES', 1240 - 18, 26, 15, { align: 'right', color: INK.dim, weight: 0.18, tracking: 0.55 });
+  const held = world.skiff.lives;
+  for (let index = 0; index < PLAYER.lives; index += 1) {
+    const x = 1240 - 26 - index * 40;
+    const y = 62;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-Math.PI / 2);
+    ctx.globalAlpha = index < held ? 1 : 0.22;
+    ctx.strokeStyle = index < held ? INK.good : INK.dim;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-8, 8);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-8, -8);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** The bottom bar: chain on the left, the pole in the middle, the purge on the right. */
+export function drawStatusBand(ctx, world) {
+  const ink = inkOf(world.skiff.pole);
+  const other = inkOf(-world.skiff.pole);
+
+  panel(ctx, 22, 634, 300, 74, INK.line);
+  drawLine(ctx, 'CHAIN', 40, 646, 14, { color: INK.dim, weight: 0.2, tracking: 0.5 });
+  drawLine(ctx, `X${Math.min(CHAIN.maxMultiplier, 1 + Math.floor(world.ledger.chain / 2))}`, 40, 666, 26, { color: ink.ink, weight: 0.2, glow: 12 });
+  drawLine(ctx, `${world.ledger.chain} IN A ROW`, 150, 672, 13, { color: INK.dim, weight: 0.22, tracking: 0.3 });
+  meter(ctx, 40, 692, 264, 7, world.ledger.chainTimer / CHAIN.windowSeconds, ink.ink);
+
+  panel(ctx, 490, 634, 300, 74, ink.ink);
+  drawLine(ctx, 'POLARITY', 640, 646, 14, { align: 'center', color: INK.dim, weight: 0.2, tracking: 0.5 });
+  drawLine(ctx, ink.name, 640, 664, 24, { align: 'center', color: ink.ink, weight: 0.2, glow: 16 });
+  drawLine(ctx, `PULLS ${other.name}`, 640, 694, 12, { align: 'center', color: INK.dim, weight: 0.24, tracking: 0.3 });
+
+  const ready = world.pulseCool <= 0;
+  panel(ctx, 958, 634, 300, 74, ready ? INK.good : INK.line);
+  drawLine(ctx, 'PURGE PULSE', 976, 646, 14, { color: INK.dim, weight: 0.2, tracking: 0.5 });
+  drawLine(ctx, ready ? 'READY  SHIFT' : 'CHARGING', 976, 666, 22, { color: ready ? INK.good : INK.dim, weight: 0.2, glow: ready ? 14 : 0 });
+  meter(ctx, 976, 692, 264, 7, ready ? 1 : 1 - world.pulseCool / PULSE.cooldownSeconds, ready ? INK.good : INK.dim);
+}
+
+/** A wave's announcement, big and centred, fading out on its own clock. */
+export function drawBanner(ctx, world) {
+  const banner = world.banner;
+  if (!banner || banner.life <= 0) return;
+  const t = banner.life / 2.1;
+  const alpha = t > 0.8 ? (1 - t) / 0.2 : Math.min(1, t * 2.4);
+  const rise = (1 - Math.min(1, t * 2)) * 12;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  drawLine(ctx, banner.title, 640, 196 + rise, 54, { align: 'center', color: INK.paper, weight: 0.15, glow: 26, tracking: 0.4 });
+  drawLine(ctx, banner.sub, 640, 262 + rise, 24, { align: 'center', color: INK.warn, weight: 0.18, glow: 12, tracking: 0.8 });
+  ctx.restore();
+}
+
+/** The pole legend, so a first-time viewer of a still frame knows what the two colours mean. */
+export function drawLegend(ctx, world) {
+  const ink = inkOf(world.skiff.pole);
+  const other = inkOf(-world.skiff.pole);
+  const y = 596;
+  chip(ctx, 22, y, ink.ink, 'YOU');
+  chip(ctx, 96, y, other.ink, 'ATTRACTED');
+  chip(ctx, 262, y, ink.ink, 'REPELLED');
+  drawLine(ctx, `SPARKS PAY X${Math.min(CHAIN.maxMultiplier, 1 + Math.floor(world.ledger.chain / 2))}  /  MINE ENDS THE LIFE`, 958, y + 4, 12, { color: INK.dim, weight: 0.22, tracking: 0.34, align: 'right' });
+}
+
+function chip(ctx, x, y, color, text) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(x + 8, y + 8, 6.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  drawLine(ctx, text, x + 22, y + 1, 12, { color: INK.dim, weight: 0.22, tracking: 0.35 });
+}
+
+/** A thin filled bar, used by the chain window and the purge cooldown. */
+function meter(ctx, x, y, width, height, fraction, color) {
+  ctx.save();
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = INK.line;
+  ctx.fillRect(x, y, width, height);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, width * Math.max(0, Math.min(1, fraction)), height);
+  ctx.restore();
+}
+
+/** A bevelled panel behind a readout: the cabinet's frame, not a web card. */
+function panel(ctx, x, y, width, height, edge) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(6,9,20,0.78)';
+  ctx.strokeStyle = edge;
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = 2;
+  const notch = 10;
+  ctx.beginPath();
+  ctx.moveTo(x + notch, y);
+  ctx.lineTo(x + width, y);
+  ctx.lineTo(x + width, y + height - notch);
+  ctx.lineTo(x + width - notch, y + height);
+  ctx.lineTo(x, y + height);
+  ctx.lineTo(x, y + notch);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
