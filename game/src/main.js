@@ -60,8 +60,9 @@ function paint(time) {
   drawArenaRing(ctx, world, time);
   drawPoleTethers(ctx, world);
   drawBodies(ctx, world);
-  if (world.mode !== MODE.OVER) drawSkiff(ctx, world);
+  // Effects first, then the skiff on top of them: the craft must never be lost in its own sparks.
   drawEffects(ctx, world);
+  if (world.mode !== MODE.OVER) drawSkiff(ctx, world);
   ctx.restore();
 
   drawTint(ctx, world);
@@ -72,7 +73,7 @@ function paint(time) {
     drawWaveTag(ctx, world);
     drawLives(ctx, world);
     drawStatusBand(ctx, world);
-    drawLegend(ctx, world);
+    if (world.mode !== MODE.OVER) drawLegend(ctx, world);
   }
   if (world.mode === MODE.PLAY || world.mode === MODE.PAUSE) drawBanner(ctx, world);
   if (world.mode === MODE.TITLE) drawTitleCard(ctx, world, time);

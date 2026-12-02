@@ -223,6 +223,8 @@ function endRun(world) {
   world.mode = MODE.OVER;
   world.overAt = world.time;
   recordBest(world.ledger);
+  // The card speaks for itself: numbers still floating would only fight the final score.
+  world.effects.labels.length = 0;
   kick(world.effects, 26);
   freeze(world.effects, 0.3, '#ff3f6e');
   shockwave(world.effects, world.skiff.x, world.skiff.y, 320, '#ff3f6e', 1.1, 10);
@@ -239,10 +241,13 @@ export function restartRun(world) {
 
 function grabFx(world, body, paid) {
   const ink = body.pole > 0 ? '#ffbe3d' : '#33e7ff';
-  sparkBurst(world.effects, body.x, body.y, ink, 14, 260, Math.PI * 2, 0.55, 3);
-  shockwave(world.effects, body.x, body.y, 60, ink, 0.35, 3);
-  floatLabel(world.effects, world.skiff.x, world.skiff.y - 40, paid.labels[0], ink, 20 + Math.min(14, paid.multiplier * 2));
-  if (paid.labels[1]) floatLabel(world.effects, world.skiff.x, world.skiff.y - 70, paid.labels[1], '#ff3f6e', 22);
+  sparkBurst(world.effects, body.x, body.y, ink, 8, 200, Math.PI * 2, 0.36, 2.2);
+  shockwave(world.effects, body.x, body.y, 50, ink, 0.28, 3);
+  // One line per grab, written where the spark was: the nerve bonus replaces the plain pay, it never
+  // stacks on top of it.
+  const text = paid.labels.length > 1 ? paid.labels[1] : paid.labels[0];
+  const colour = paid.labels.length > 1 ? '#ff3f6e' : ink;
+  floatLabel(world.effects, body.x, body.y - 24, text, colour, 17 + Math.min(9, paid.multiplier));
 }
 
 function woundFx(world, body) {
@@ -261,7 +266,7 @@ function shatterFx(world, body) {
 function poleFlipFx(world, pole) {
   const ink = pole > 0 ? '#ffbe3d' : '#33e7ff';
   shockwave(world.effects, world.skiff.x, world.skiff.y, 130, ink, 0.42, 5);
-  bloom(world.effects, world.skiff.x, world.skiff.y, ink, 22, 160, 0.5);
+  bloom(world.effects, world.skiff.x, world.skiff.y, ink, 10, 150, 0.4, 2.2);
 }
 
 function chainLapse(world) {
@@ -270,10 +275,12 @@ function chainLapse(world) {
 }
 
 function waveClearFx(world, paid) {
-  const skiff = world.skiff;
-  floatLabel(world.effects, skiff.x, skiff.y - 60, `WAVE CLEAR +${paid.points}`, '#5df2b6', 30, 90, 1.6);
-  if (paid.perfect) floatLabel(world.effects, skiff.x, skiff.y - 96, 'UNTOUCHED', '#ffd166', 22, 70, 1.8);
-  shockwave(world.effects, world.arena.cx, world.arena.cy, world.arena.radius * 1.6, '#5df2b6', 0.8, 8);
+  const arena = world.arena;
+  // Written above the ring, where it cannot sit on top of the field the player is still reading.
+  const above = Math.max(148, arena.cy - arena.radius - 42);
+  floatLabel(world.effects, arena.cx, above, `WAVE CLEAR +${paid.points}`, '#5df2b6', 22, 26, 1.5);
+  if (paid.perfect) floatLabel(world.effects, arena.cx, above - 30, 'UNTOUCHED', '#ffd166', 17, 22, 1.7);
+  shockwave(world.effects, arena.cx, arena.cy, arena.radius, '#5df2b6', 0.7, 5);
   kick(world.effects, 6);
 }
 
@@ -286,7 +293,7 @@ function engineWake(world, dt) {
   if (world.heartbeat < 0.02) return;
   world.heartbeat = 0;
   const ink = skiff.pole > 0 ? '#ffbe3d' : '#33e7ff';
-  bloom(world.effects, skiff.x - skiff.vx * 0.04, skiff.y - skiff.vy * 0.04, ink, 1, 40, 0.32);
+  bloom(world.effects, skiff.x - skiff.vx * 0.04, skiff.y - skiff.vy * 0.04, ink, 1, 34, 0.28, 1.8);
 }
 
 /** Seconds the frame holds before the simulation moves on: used by the photographed scenes. */

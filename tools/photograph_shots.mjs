@@ -38,12 +38,12 @@ const { stageScene } = await import(pathToFileURL(resolve(gameDir, 'src/shot_sce
 function rate(scene, world) {
   const ledger = world.ledger;
   if (scene === 'cover') {
-    if (world.mode === 'over') return -1;
-    return ledger.chain * 14 + ledger.wave * 45 + world.bodies.length * 3 + world.skiff.lives * 30 + Math.min(400, ledger.score / 200);
+    if (world.mode !== 'playing') return -1;
+    return ledger.chain * 22 + ledger.wave * 30 + world.bodies.length * 4 + world.skiff.lives * 25;
   }
   if (scene === 'late') {
-    if (world.mode === 'over') return -1;
-    return ledger.wave * 90 + (330 - world.arena.radius) * 1.2 + world.skiff.lives * 40 + ledger.score / 500;
+    if (world.mode !== 'playing') return -1;
+    return ledger.wave * 120 + (330 - world.arena.radius) * 1.5 + world.skiff.lives * 60 + world.bodies.length * 3;
   }
   if (scene === 'over') return world.mode === 'over' ? Math.min(1_000_000, ledger.score) : -1;
   return 1;

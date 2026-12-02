@@ -39,7 +39,7 @@ export function sparkBurst(effects, x, y, color, count, speed, spread, life, siz
 }
 
 /** A soft puff that lingers: engine wash, a pole flip's bloom. */
-export function bloom(effects, x, y, color, count, radius, life) {
+export function bloom(effects, x, y, color, count, radius, life, size = 3) {
   for (let index = 0; index < count; index += 1) {
     if (effects.motes.length >= effects.moteCap) break;
     const angle = Math.random() * Math.PI * 2;
@@ -52,7 +52,7 @@ export function bloom(effects, x, y, color, count, radius, life) {
       life: life * (0.5 + Math.random() * 0.8),
       max: life,
       color,
-      size: 2 + Math.random() * 4,
+      size: size * (0.5 + Math.random() * 0.7),
       drag: 3.4,
       streak: false,
     });
@@ -65,8 +65,15 @@ export function shockwave(effects, x, y, radius, color, life, width = 3) {
 }
 
 /** A number or word that rises and fades from where it was earned. */
-export function floatLabel(effects, x, y, text, color, size, rise = 44, life = 1.1) {
-  effects.labels.push({ x, y, text, color, size, rise, life, max: life });
+export function floatLabel(effects, x, y, text, color, size, rise = 44, life = 0.72) {
+  // Earnings must never print over each other: a fresh label steps above whatever is already there, and
+  // only the newest few are kept, so a fast chain reads as a flurry, not as noise.
+  let lift = 0;
+  for (const other of effects.labels) {
+    if (Math.abs(other.x - x) < 130 && Math.abs(other.y - y - lift) < 24) lift -= 26;
+  }
+  effects.labels.push({ x, y: y + lift, text, color, size, rise, life, max: life });
+  if (effects.labels.length > 4) effects.labels.shift();
 }
 
 /** Jolts the whole view. `magnitude` is pixels of travel. */

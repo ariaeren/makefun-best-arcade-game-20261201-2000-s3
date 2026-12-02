@@ -12,14 +12,13 @@ export function drawScoreBar(ctx, world) {
   const ink = inkOf(world.skiff.pole);
   const score = ledger.score.toLocaleString('en-US');
 
-  panel(ctx, 430, 12, 420, 74, ink.ink);
+  panel(ctx, 418, 12, 444, 104, ink.ink);
   drawLine(ctx, 'SCORE', 640, 22, 15, { align: 'center', color: INK.dim, weight: 0.18, tracking: 0.55 });
-  drawLine(ctx, score, 640, 40, 42, { align: 'center', color: INK.paper, weight: 0.17, glow: 18, tracking: 0.2 });
+  drawLine(ctx, score, 640, 42, 44, { align: 'center', color: INK.paper, weight: 0.17, glow: 18, tracking: 0.2 });
 
   const multiplier = Math.min(CHAIN.maxMultiplier, 1 + Math.floor(ledger.chain / 2));
   if (multiplier > 1) {
-    const tag = `CHAIN X${multiplier}`;
-    drawLine(ctx, tag, 640, 92, 20, { align: 'center', color: ink.ink, weight: 0.2, glow: 14 });
+    drawLine(ctx, `CHAIN X${multiplier}`, 640, 92, 19, { align: 'center', color: ink.ink, weight: 0.2, glow: 14 });
   }
 }
 
@@ -27,12 +26,11 @@ export function drawScoreBar(ctx, world) {
 export function drawWaveTag(ctx, world) {
   const wave = world.ledger.wave;
   const formation = world.plan ? world.plan.formation : '';
-  panel(ctx, 22, 14, 232, 74, INK.line);
+  panel(ctx, 22, 14, 250, 96, INK.line);
   drawLine(ctx, `WAVE ${String(wave).padStart(2, '0')}`, 40, 26, 27, { color: INK.paper, weight: 0.17, glow: 10 });
-  drawLine(ctx, formation, 40, 60, 16, { color: INK.warn, weight: 0.18, tracking: 0.45 });
-
+  drawLine(ctx, formation, 40, 62, 16, { color: INK.warn, weight: 0.18, tracking: 0.45 });
   const sparks = world.bodies.reduce((count, body) => count + (body.kind === 'spark' ? 1 : 0), 0);
-  drawLine(ctx, `${sparks} SPARK${sparks === 1 ? '' : 'S'} LEFT`, 40, 84 - 12, 12, { color: INK.dim, weight: 0.2, tracking: 0.4 });
+  drawLine(ctx, `${sparks} SPARK${sparks === 1 ? '' : 'S'} LEFT`, 40, 88, 12, { color: INK.dim, weight: 0.22, tracking: 0.35 });
 }
 
 /** Lives in the right corner, drawn as little skiffs rather than a number. */
@@ -101,11 +99,11 @@ export function drawBanner(ctx, world) {
 export function drawLegend(ctx, world) {
   const ink = inkOf(world.skiff.pole);
   const other = inkOf(-world.skiff.pole);
-  const y = 596;
-  chip(ctx, 22, y, ink.ink, 'YOU');
-  chip(ctx, 96, y, other.ink, 'ATTRACTED');
-  chip(ctx, 262, y, ink.ink, 'REPELLED');
-  drawLine(ctx, `SPARKS PAY X${Math.min(CHAIN.maxMultiplier, 1 + Math.floor(world.ledger.chain / 2))}  /  MINE ENDS THE LIFE`, 958, y + 4, 12, { color: INK.dim, weight: 0.22, tracking: 0.34, align: 'right' });
+  const y = 592;
+  chip(ctx, 24, y, ink.ink, 'YOU');
+  chip(ctx, 104, y, other.ink, 'ATTRACTED');
+  chip(ctx, 276, y, ink.ink, 'REPELLED');
+  drawLine(ctx, 'A MINE ENDS A LIFE', 1256, y + 4, 13, { align: 'right', color: INK.danger, weight: 0.22, tracking: 0.4, alpha: 0.85 });
 }
 
 function chip(ctx, x, y, color, text) {

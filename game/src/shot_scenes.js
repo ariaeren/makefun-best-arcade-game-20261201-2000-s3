@@ -158,6 +158,15 @@ function holdInside(skiff, radius) {
   return { x: ARENA.cx + (dx / distance) * limit, y: ARENA.cy + (dy / distance) * limit };
 }
 
+/** Plays until `test(world)` is satisfied, the run ends, or `limit` seconds have gone by. */
+export function playUntil(world, test, limit = 200, pilot = makePilot(world.seed)) {
+  const step = 1 / 60;
+  for (let index = 0; index < Math.round(limit / step) && world.mode === 'playing' && !test(world); index += 1) {
+    stepWorld(world, step, pilotOrder(world, pilot));
+  }
+  return world;
+}
+
 /** Plays `seconds` of the real simulation. Returns the world, for the caller to paint. */
 export function playSeconds(world, seconds, pilot = makePilot(world.seed)) {
   const step = 1 / 60;
@@ -178,8 +187,8 @@ export function playUntilOver(world, limit = 600, pilot = makePilot(world.seed +
 }
 
 /**
- * Stages one photographed scene by name, playing the rules forward to it. The deep frames are reached by
- * piloting well; the end frame is reached by losing, and keeps the mine that did it.
+ * Stages one photographed scene by name, playing the rules forward to it. Each scene names the moment it
+ * wants — a live chain, a closed ring, a lost run — and the pilot plays until that moment arrives.
  */
 export function stageScene(name, world) {
   world.demo = name === 'title';
@@ -188,11 +197,11 @@ export function stageScene(name, world) {
     return 'attract screen, field in play';
   }
   if (name === 'cover') {
-    playSeconds(world, 16, makePilot(world.seed + 5));
+    playUntil(world, (g) => g.ledger.chain >= 11 && g.bodies.length >= 26, 90, makePilot(world.seed + 5));
     return `cover: wave ${world.ledger.wave}, chain ${world.ledger.chain}, ${world.bodies.length} bodies`;
   }
   if (name === 'late') {
-    playSeconds(world, 120, makePilot(world.seed + 17));
+    playUntil(world, (g) => g.ledger.wave >= 11, 220, makePilot(world.seed + 17));
     return `late: wave ${world.ledger.wave}, ring ${Math.round(world.arena.radius)}px, ${world.skiff.lives} lives`;
   }
   if (name === 'over') {

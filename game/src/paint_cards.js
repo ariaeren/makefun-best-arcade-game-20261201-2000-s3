@@ -37,32 +37,33 @@ function frame(ctx, x, y, width, height, color) {
 export function drawTitleCard(ctx, world, time) {
   scrim(ctx, 0.7);
   const ink = inkOf(world.skiff.pole);
-  frame(ctx, 300, 96, 680, 528, ink.ink);
+  frame(ctx, 232, 84, 816, 552, ink.ink);
 
-  drawLine(ctx, 'POLARITY ARCADE', 640, 130, 17, { align: 'center', color: INK.dim, weight: 0.2, tracking: 1 });
-  drawLine(ctx, TITLE, 640, 162, 86, { align: 'center', color: INK.paper, weight: 0.14, glow: 30, tracking: 0.34 });
+  drawLine(ctx, 'POLARITY ARCADE', 640, 116, 16, { align: 'center', color: INK.dim, weight: 0.2, tracking: 1 });
+  drawLine(ctx, TITLE, 640, 146, 76, { align: 'center', color: INK.paper, weight: 0.14, glow: 30, tracking: 0.34 });
   ctx.save();
-  ctx.globalAlpha = 0.75;
-  drawLine(ctx, TITLE, 640, 166, 86, { align: 'center', color: ink.glow, weight: 0.14, glow: 40, tracking: 0.34 });
+  ctx.globalAlpha = 0.7;
+  drawLine(ctx, TITLE, 640, 150, 76, { align: 'center', color: ink.glow, weight: 0.14, glow: 40, tracking: 0.34 });
   ctx.restore();
 
-  drawLine(ctx, RULE, 640, 268, 27, { align: 'center', color: ink.ink, weight: 0.18, glow: 16, tracking: 0.5 });
+  drawLine(ctx, RULE, 640, 254, 25, { align: 'center', color: ink.ink, weight: 0.18, glow: 16, tracking: 0.5 });
 
   const lines = [
-    ['W A S D  /  ARROWS', 'FLY THE SKIFF'],
-    ['SPACE  /  CLICK', 'FLIP POLARITY'],
-    ['SHIFT  /  RIGHT CLICK', 'PURGE PULSE — SPENDS THE CHAIN'],
-    ['GRAB SPARKS', 'CHAIN PAYS UP TO X9'],
+    ['W A S D', 'FLY THE SKIFF'],
+    ['SPACE / CLICK', 'FLIP POLARITY'],
+    ['SHIFT / R CLICK', 'PURGE, SPENDS CHAIN'],
+    ['GRAB A SPARK', 'CHAIN PAYS UP TO X9'],
     ['TOUCH A MINE', 'LOSE A LIFE'],
+    ['P  AND  M', 'PAUSE  AND  MUTE'],
   ];
   lines.forEach(([key, what], index) => {
-    const y = 320 + index * 38;
-    drawLine(ctx, key, 356, y, 16, { color: POLARITY.minus.ink, weight: 0.2, tracking: 0.35 });
-    drawLine(ctx, what, 640, y, 16, { color: INK.paper, weight: 0.2, tracking: 0.35 });
+    const y = 312 + index * 34;
+    drawLine(ctx, key, 566, y, 15, { align: 'right', color: POLARITY.minus.ink, weight: 0.2, tracking: 0.35 });
+    drawLine(ctx, what, 600, y, 15, { color: INK.paper, weight: 0.2, tracking: 0.35 });
   });
 
   const beat = 0.55 + 0.45 * Math.sin(time * 4);
-  drawLine(ctx, 'PRESS ENTER TO PLAY', 640, 546, 30, { align: 'center', color: INK.paper, weight: 0.17, glow: 22 * beat, alpha: 0.5 + beat * 0.5 });
+  drawLine(ctx, 'PRESS ENTER TO PLAY', 640, 540, 30, { align: 'center', color: INK.paper, weight: 0.17, glow: 22 * beat, alpha: 0.5 + beat * 0.5 });
   if (world.ledger.best > 0) {
     drawLine(ctx, `BEST ${world.ledger.best.toLocaleString('en-US')}`, 640, 592, 18, { align: 'center', color: INK.warn, weight: 0.2, tracking: 0.5 });
   }

@@ -31,7 +31,7 @@ export const PLAYER = {
 
 export const FIELD = {
   // Force on an entity = pull / (distance + soften). Same sign as the player's polarity repels.
-  pull: 120_000,
+  pull: 90_000,
   soften: 120,
   maxAccel: 2_200,
   drag: 0.62,
@@ -44,7 +44,7 @@ export const FIELD = {
 
 export const ENTITY = {
   spark: { radius: 10, mass: 0.45 },
-  mine: { radius: 14, mass: 1.6 },
+  mine: { radius: 14, mass: 2 },
   // A body thrown at the wall keeps some of its speed and comes back: that is what makes a shove a decision.
   maxCount: 126,
   restitute: 0.55,

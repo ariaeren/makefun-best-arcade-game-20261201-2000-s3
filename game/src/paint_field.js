@@ -2,7 +2,7 @@
 // player should be able to see, in a still frame, which bodies are coming and which are going — so
 // every attracted body is tied to the skiff by a line, and the skiff wears its pole as a ring.
 
-import { ARENA, INK, POLARITY } from './config.js';
+import { ARENA, CHAIN, INK, PLAYER, POLARITY } from './config.js';
 import { drawLine, measureLine } from './stroke_font.js';
 
 /** Pole → the colours that mean it everywhere in the game. */
@@ -137,49 +137,49 @@ export function drawBodies(ctx, world) {
   }
 }
 
-/** A spark: a four-point diamond with a hot core, drawn as line work so it stays crisp when shrunk. */
+/** A spark: a solid diamond of its pole's colour with a dark heart — money at a glance. */
 function drawSpark(ctx, body, ink, world) {
   const r = body.radius * (1 + body.flare * 0.35);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = ink.ink;
-  ctx.fillStyle = ink.deep;
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = INK.paper;
+  ctx.fillStyle = ink.ink;
   ctx.shadowColor = ink.glow;
-  ctx.shadowBlur = 14 + body.flare * 22;
+  ctx.shadowBlur = 12 + body.flare * 20;
   ctx.beginPath();
   ctx.moveTo(0, -r);
-  ctx.lineTo(r * 0.72, 0);
+  ctx.lineTo(r * 0.74, 0);
   ctx.lineTo(0, r);
-  ctx.lineTo(-r * 0.72, 0);
+  ctx.lineTo(-r * 0.74, 0);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.fillStyle = INK.paper;
+  ctx.fillStyle = '#0a0d18';
   ctx.beginPath();
-  ctx.arc(0, 0, Math.max(1.6, r * 0.26), 0, Math.PI * 2);
+  ctx.arc(0, 0, Math.max(1.8, r * 0.3), 0, Math.PI * 2);
   ctx.fill();
   const beat = 0.5 + 0.5 * Math.sin(world.time * 4 + body.spin * 3);
-  ctx.globalAlpha = 0.5 * beat;
+  ctx.globalAlpha = 0.45 * beat;
   ctx.strokeStyle = ink.ink;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(0, 0, r * 1.7, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * 1.75, 0, Math.PI * 2);
   ctx.stroke();
 }
 
-/** A mine: a spiked hull with a dark core and a cross, unmistakably not money. */
+/** A mine: a hollow spiked hull with a cross — never money, at any size. */
 function drawMine(ctx, body, ink, world) {
-  const r = body.radius * (1 + body.flare * 0.3);
-  const spikes = 8;
-  ctx.lineWidth = 3;
+  const r = body.radius * 1.15 * (1 + body.flare * 0.3);
+  const spikes = 6;
+  ctx.lineWidth = 3.4;
   ctx.strokeStyle = ink.ink;
-  ctx.fillStyle = '#0a0d18';
+  ctx.fillStyle = '#080b16';
   ctx.shadowColor = ink.glow;
-  ctx.shadowBlur = 12 + body.flare * 18;
+  ctx.shadowBlur = 10 + body.flare * 16;
   ctx.beginPath();
   for (let index = 0; index < spikes * 2; index += 1) {
     const angle = (index / (spikes * 2)) * Math.PI * 2;
-    const radius = index % 2 === 0 ? r : r * 0.55;
+    const radius = index % 2 === 0 ? r : r * 0.5;
     const x = Math.cos(angle) * radius;
     const y = Math.sin(angle) * radius;
     if (index === 0) ctx.moveTo(x, y);
@@ -189,13 +189,10 @@ function drawMine(ctx, body, ink, world) {
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.lineWidth = 2.4;
-  ctx.strokeStyle = ink.ink;
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = INK.paper;
   ctx.beginPath();
-  ctx.moveTo(-r * 0.34, -r * 0.34);
-  ctx.lineTo(r * 0.34, r * 0.34);
-  ctx.moveTo(r * 0.34, -r * 0.34);
-  ctx.lineTo(-r * 0.34, r * 0.34);
+  ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2);
   ctx.stroke();
   if (body.bounce > 0) {
     // A mark on the wall where it just turned a body back: the reason a shove is visible.
@@ -218,24 +215,30 @@ export function drawSkiff(ctx, world) {
   ctx.translate(skiff.x, skiff.y);
   ctx.globalAlpha = blink ? 0.4 : 1;
 
+  // A dark plate under the hull, so the craft is never lost in its own sparks.
+  ctx.fillStyle = 'rgba(4,7,16,0.85)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 26, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.rotate(skiff.bank);
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 4.5;
   ctx.strokeStyle = INK.paper;
   ctx.fillStyle = '#0d1426';
   ctx.shadowColor = ink.glow;
-  ctx.shadowBlur = 18 + skiff.flipFlash * 40;
+  ctx.shadowBlur = 20 + skiff.flipFlash * 40;
   ctx.beginPath();
-  ctx.moveTo(20, 0);
-  ctx.lineTo(-13, 13);
-  ctx.lineTo(-6, 0);
-  ctx.lineTo(-13, -13);
+  ctx.moveTo(24, 0);
+  ctx.lineTo(-15, 15);
+  ctx.lineTo(-7, 0);
+  ctx.lineTo(-15, -15);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
   ctx.fillStyle = ink.ink;
   ctx.beginPath();
-  ctx.arc(2, 0, 4.2, 0, Math.PI * 2);
+  ctx.arc(3, 0, 5, 0, Math.PI * 2);
   ctx.fill();
   if (skiff.thrust > 0.05) {
     ctx.globalAlpha *= 0.8;
@@ -263,13 +266,28 @@ export function drawSkiff(ctx, world) {
   ctx.stroke();
   ctx.restore();
 
+  // The chain window, as an arc of green that empties: the reason to keep grabbing is visible on the hull.
+  if (world.ledger.chain > 0) {
+    const left = Math.max(0, Math.min(1, world.ledger.chainTimer / CHAIN.windowSeconds));
+    ctx.save();
+    ctx.strokeStyle = INK.good;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = INK.good;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(skiff.x, skiff.y, 38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   if (skiff.grace > 0) {
     ctx.save();
     ctx.strokeStyle = INK.danger;
     ctx.globalAlpha = 0.8;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(skiff.x, skiff.y, 40, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (skiff.grace / 1.8));
+    ctx.arc(skiff.x, skiff.y, 46, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (skiff.grace / PLAYER.graceSeconds));
     ctx.stroke();
     ctx.restore();
   }
