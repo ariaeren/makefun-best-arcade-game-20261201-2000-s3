@@ -1,0 +1,6 @@
+# The run's own working files: the platform's freshness anchor and the system prompt bundle reads for
+# the run record. Neither is part of the game, so neither is committed.
+.makefun/
+# What main.ts writes when it is run locally to check the dossier.
+out/
+out-check/
