@@ -35,7 +35,8 @@ function frame(ctx, x, y, width, height, color) {
 
 /** The title screen: name, the one rule, the controls, and what to press. */
 export function drawTitleCard(ctx, world, time) {
-  scrim(ctx, 0.7);
+  // Light enough that the attract field keeps playing behind the card: the title shows a game, not a poster.
+  scrim(ctx, 0.52);
   const ink = inkOf(world.skiff.pole);
   frame(ctx, 232, 84, 816, 552, ink.ink);
 

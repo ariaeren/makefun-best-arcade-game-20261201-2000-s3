@@ -42,10 +42,10 @@ export function createWorld(seed = 1) {
 
 /** Lays out a quiet field so the attract screen is never an empty ring. */
 function primeAttractField(world) {
-  world.plan = { number: 1, formation: 'ATTRACT', sparks: 10, mines: 6, build: null };
+  world.plan = { number: 1, formation: 'ATTRACT', sparks: 14, mines: 10, build: null };
   const bodies = [];
-  for (let index = 0; index < 10; index += 1) bodies.push(spawnBody(KIND_SPARK, world.arena, world.rng, (index / 10) * Math.PI * 2, 70 + (index % 3) * 46));
-  for (let index = 0; index < 6; index += 1) bodies.push(spawnBody(KIND_MINE, world.arena, world.rng, (index / 6) * Math.PI * 2 + 0.4, 90 + (index % 2) * 60));
+  for (let index = 0; index < 14; index += 1) bodies.push(spawnBody(KIND_SPARK, world.arena, world.rng, (index / 14) * Math.PI * 2, 40 + (index % 4) * 52));
+  for (let index = 0; index < 10; index += 1) bodies.push(spawnBody(KIND_MINE, world.arena, world.rng, (index / 10) * Math.PI * 2 + 0.4, 60 + (index % 3) * 66));
   world.bodies = bodies;
 }
 
