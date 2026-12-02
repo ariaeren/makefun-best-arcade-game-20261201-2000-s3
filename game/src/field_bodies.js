@@ -32,6 +32,8 @@ export function makeBody(kind, pole, x, y, vx, vy, rng) {
     flare: 0,
     // Seconds since the ring last turned it back, so the painter can say so.
     bounce: 0,
+    // The last few positions, oldest first: what makes a moving body read as moving in a still frame.
+    wake: [],
     // Fades in over this many seconds, so a spawn is never an unavoidable death.
     born: 0.42,
     age: 0,
@@ -69,6 +71,10 @@ export function advanceBody(body, arena, dt, ax, ay) {
   body.x += body.vx * dt;
   body.y += body.vy * dt;
   body.spin += (0.7 + speed * 0.0035) * dt;
+
+  // A short wake of past positions, kept cheap: six points per body is all a trail needs.
+  body.wake.push(body.x, body.y);
+  if (body.wake.length > 12) body.wake.splice(0, body.wake.length - 12);
 
   const dx = body.x - arena.cx;
   const dy = body.y - arena.cy;

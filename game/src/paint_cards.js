@@ -4,7 +4,7 @@
 
 import { INK, POLARITY } from './config.js';
 import { drawLine } from './stroke_font.js';
-import { inkOf } from './paint_field.js';
+import { drawDeathMark, inkOf } from './paint_field.js';
 
 const TITLE = 'MAGNETRON';
 const RULE = 'YOU ATTRACT WHAT YOU OPPOSE';
@@ -84,12 +84,20 @@ export function drawPauseCard(ctx, world) {
  * chain, and the mine that ended it — so every death has a stated reason.
  */
 export function drawOverCard(ctx, world, time) {
-  scrim(ctx, 0.74);
+  // Lighter than the title wash: the field where the run ended, the skiff that stopped and the ring
+  // around the mine that did it are all part of what this screen has to say.
+  scrim(ctx, 0.58);
   frame(ctx, 286, 92, 708, 536, INK.danger);
 
   drawLine(ctx, 'GAME OVER', 640, 128, 62, { align: 'center', color: INK.danger, weight: 0.14, glow: 26, tracking: 0.4 });
   drawLine(ctx, 'FINAL SCORE', 640, 216, 18, { align: 'center', color: INK.dim, weight: 0.2, tracking: 0.9 });
   drawLine(ctx, world.ledger.score.toLocaleString('en-US'), 640, 242, 74, { align: 'center', color: INK.paper, weight: 0.14, glow: 24, tracking: 0.24 });
+
+  // A wash behind the numbers only: the field and the death ring stay visible around it.
+  ctx.save();
+  ctx.fillStyle = 'rgba(4,6,14,0.62)';
+  ctx.fillRect(300, 330, 680, 214);
+  ctx.restore();
 
   const rows = [
     ['WAVE REACHED', String(world.ledger.wave).padStart(2, '0')],
@@ -104,6 +112,10 @@ export function drawOverCard(ctx, world, time) {
     drawLine(ctx, label, 330, y, 15, { color: INK.dim, weight: 0.22, tracking: 0.45 });
     drawLine(ctx, value, 950, y, 17, { align: 'right', color: INK.paper, weight: 0.2, tracking: 0.3 });
   });
+
+  // The ring and crosshair go on last: they are drawn over the field and the panel alike, so the cause
+  // of the end is the one mark nothing else can cover.
+  drawDeathMark(ctx, world, time);
 
   const killer = world.lastKiller;
   if (killer) {

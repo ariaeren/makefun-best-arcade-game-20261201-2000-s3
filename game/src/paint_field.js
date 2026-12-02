@@ -204,11 +204,32 @@ export function drawBodies(ctx, world) {
     ctx.save();
     ctx.globalAlpha = Math.max(0.15, Math.min(1, appear));
     ctx.translate(body.x, body.y);
+    drawWake(ctx, body, ink);
     ctx.rotate(body.spin);
     if (body.kind === 'spark') drawSparkShape(ctx, body, ink, world.time);
     else drawMineShape(ctx, body, ink);
     ctx.restore();
   }
+}
+
+/** The body's recent path, as a fading line in its own pole colour: speed you can see in a still. */
+function drawWake(ctx, body, ink) {
+  const points = body.wake;
+  if (points.length < 6) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = ink.ink;
+  for (let index = 0; index + 4 < points.length; index += 2) {
+    const t = index / (points.length - 2);
+    ctx.globalAlpha = 0.06 + t * 0.34;
+    ctx.lineWidth = 1 + t * 2.6;
+    ctx.beginPath();
+    ctx.moveTo(points[index] - body.x, points[index + 1] - body.y);
+    ctx.lineTo(points[index + 2] - body.x, points[index + 3] - body.y);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** A spark: a solid diamond of its pole's colour with a dark heart — money at a glance. */
@@ -365,6 +386,43 @@ export function drawSkiff(ctx, world) {
     ctx.stroke();
     ctx.restore();
   }
+}
+
+/**
+ * The reason for the death, drawn where it happened: the mine that landed is gone, but its mark stays
+ * on the field with the skiff that did not move again. Criterion three asks for a clear reason for every
+ * death; this makes that reason something the game-over screen shows rather than only claims.
+ */
+export function drawDeathMark(ctx, world, time) {
+  const killer = world.lastKiller;
+  if (!killer) return;
+  const ink = inkOf(killer.pole);
+  const pulse = 0.55 + 0.45 * Math.sin(time * 5);
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = INK.danger;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([9, 7]);
+  ctx.lineDashOffset = -time * 30;
+  ctx.shadowColor = INK.danger;
+  ctx.shadowBlur = 10 + pulse * 12;
+  ctx.beginPath();
+  ctx.arc(killer.x, killer.y, 34 + pulse * 5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // A crosshair in the mine's own pole colour: which pole killed the run, said without a word of text.
+  ctx.save();
+  ctx.globalAlpha = 0.8;
+  ctx.strokeStyle = ink.ink;
+  ctx.lineWidth = 2;
+  for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    ctx.beginPath();
+    ctx.moveTo(killer.x + Math.cos(angle) * 44, killer.y + Math.sin(angle) * 44);
+    ctx.lineTo(killer.x + Math.cos(angle) * 58, killer.y + Math.sin(angle) * 58);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Particles, shockwaves and floating numbers, all of it driven by the effects bag. */

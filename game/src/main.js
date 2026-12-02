@@ -85,7 +85,7 @@ function paint(time) {
   drawBodies(ctx, world);
   // Effects first, then the skiff on top of them: the craft must never be lost in its own sparks.
   drawEffects(ctx, world);
-  if (world.mode !== MODE.OVER) drawSkiff(ctx, world);
+  drawSkiff(ctx, world);
   ctx.restore();
 
   drawTint(ctx, world);
