@@ -30,8 +30,9 @@ export function drawWaveTag(ctx, world) {
   panel(ctx, 22, 14, 250, 96, INK.line);
   drawLine(ctx, `WAVE ${String(wave).padStart(2, '0')}`, 40, 26, 27, { color: INK.paper, weight: 0.17, glow: 10 });
   drawLine(ctx, formation, 40, 62, 16, { color: INK.warn, weight: 0.18, tracking: 0.45 });
-  const sparks = world.bodies.reduce((count, body) => count + (body.kind === 'spark' ? 1 : 0), 0);
-  drawLine(ctx, `${sparks} SPARK${sparks === 1 ? '' : 'S'} LEFT`, 40, 88, 12, { color: INK.dim, weight: 0.22, tracking: 0.35 });
+  const sparks = world.bodies.reduce((count, body) => count + (body.kind === 'spark' || body.kind === 'core' ? 1 : 0), 0);
+  const golem = world.bodies.some((body) => body.kind === 'core');
+  drawLine(ctx, golem ? 'GOLEM IN PLAY' : `${sparks} SPARK${sparks === 1 ? '' : 'S'} LEFT`, 40, 88, 12, { color: golem ? INK.warn : INK.dim, weight: 0.22, tracking: 0.35 });
 }
 
 /** Lives in the right corner, drawn as little skiffs rather than a number. */

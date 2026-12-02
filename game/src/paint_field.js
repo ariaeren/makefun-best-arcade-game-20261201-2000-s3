@@ -207,6 +207,7 @@ export function drawBodies(ctx, world) {
     drawWake(ctx, body, ink);
     ctx.rotate(body.spin);
     if (body.kind === 'spark') drawSparkShape(ctx, body, ink, world.time);
+    else if (body.kind === 'core') drawCoreShape(ctx, body, ink, world.time);
     else drawMineShape(ctx, body, ink);
     ctx.restore();
   }
@@ -260,6 +261,56 @@ export function drawSparkShape(ctx, body, ink, time = 0) {
   ctx.beginPath();
   ctx.arc(0, 0, r * 1.75, 0, Math.PI * 2);
   ctx.stroke();
+}
+
+/**
+ * A golem core: the spark's diamond, grown, with a second ring inside it and the guard ring drawn
+ * around it. It has to read as money you can see from the far side of the arena.
+ */
+export function drawCoreShape(ctx, body, ink, time) {
+  const r = body.radius * VISUAL.spark * (1 + body.flare * 0.25);
+  const beat = 0.5 + 0.5 * Math.sin(time * 3 + body.orbitAngle);
+  ctx.save();
+  ctx.rotate(body.orbitAngle * 0.35);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK.paper;
+  ctx.fillStyle = ink.ink;
+  ctx.shadowColor = ink.glow;
+  ctx.shadowBlur = 22 + beat * 16;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.78, 0);
+  ctx.lineTo(0, r);
+  ctx.lineTo(-r * 0.78, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#0a0d18';
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = ink.ink;
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.75;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // The guard ring itself: solid while the golem is closed, dashed once the purge has opened it.
+  if (body.orbitRadius > 0) {
+    const closed = body.shielded === true;
+    ctx.save();
+    ctx.globalAlpha = closed ? 0.85 : 0.3 + beat * 0.2;
+    ctx.strokeStyle = closed ? INK.warn : ink.ink;
+    ctx.lineWidth = closed ? 3.5 : 1.6;
+    if (!closed) ctx.setLineDash([5, 9]);
+    ctx.beginPath();
+    ctx.arc(0, 0, body.orbitRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /** A mine: a hollow spiked hull with a cross — never money, at any size. */

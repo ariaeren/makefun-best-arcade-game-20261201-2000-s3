@@ -45,9 +45,19 @@ function rate(scene, world) {
     return ledger.chain * 22 + ledger.wave * 30 + world.bodies.length * 4 + world.skiff.lives * 25
       + crowd(world, 170) * 16 + centred * 60 + world.effects.labels.length * 6;
   }
-  if (scene === 'late') {
+  if (scene === 'golem') {
     if (world.mode !== 'playing') return -1;
-    return ledger.wave * 120 + (330 - world.arena.radius) * 1.5 + world.skiff.lives * 60 + world.bodies.length * 3;
+    const core = world.bodies.find((b) => b.kind === 'core');
+    const guards = world.bodies.filter((b) => b.anchor !== null).length;
+    if (!core || !core.shielded || guards < 5) return -1;
+    const centred = 1 - Math.min(1, Math.hypot(world.skiff.x - 640, world.skiff.y - 372) / 260);
+    return 400 + guards * 40 + ledger.chain * 30 + ledger.wave * 30 + crowd(world, 200) * 14 + centred * 50 + world.skiff.lives * 25;
+  }
+  if (scene === 'late') {
+    // A dead run shows the game-over card, which shot four already does: alive runs win, and depth wins
+    // inside them. A run that died late is still better than one that died early.
+    if (world.mode !== 'playing') return ledger.wave * 30 + world.arena.turns * 4;
+    return 2000 + ledger.wave * 120 + (330 - world.arena.radius) * 1.5 + world.skiff.lives * 60 + world.bodies.length * 3;
   }
   if (scene === 'over') return world.mode === 'over' ? Math.min(1_000_000, ledger.score) : -1;
   return 1;

@@ -1,6 +1,6 @@
 [
-  { "name": "1-grab.jpg", "scene": "cover", "seed": 7 },
-  { "name": "2-siege.jpg", "scene": "late", "seed": 19 },
+  { "name": "1-grab.jpg", "scene": "golem", "seed": 18 },
+  { "name": "2-siege.jpg", "scene": "late", "seed": 136 },
   { "name": "3-title.jpg", "scene": "title", "seed": 5 },
   { "name": "4-over.jpg", "scene": "over", "seed": 11 }
 ]

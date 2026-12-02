@@ -128,8 +128,8 @@ function judge(world, plan) {
       const near = Math.hypot(body.x - skiff.x, body.y - skiff.y);
       if (body.kind === 'mine' && near < closest) closest = near;
       if (near < body.radius + skiff.radius * 0.92) {
-        if (body.kind === 'spark') {
-          banked += 1;
+        if (body.kind === 'spark' || body.kind === 'core') {
+          banked += body.kind === 'core' ? 6 : 1;
           body.alive = false;
         } else if (body.alive) {
           touched += 1;
@@ -139,7 +139,7 @@ function judge(world, plan) {
     }
   }
 
-  const open = field.filter((body) => body.alive && body.kind === 'spark');
+  const open = field.filter((body) => body.alive && (body.kind === 'spark' || body.kind === 'core'));
   // Reachability: a spark nobody can pull any more is a stalled wave, so reward closing the gap.
   let reach = 0;
   for (const body of open) {
@@ -220,8 +220,14 @@ export function stageScene(name, world) {
   }
   if (name === 'late') {
     // Caught while the wave's own announcement is still on screen: the escalation says itself.
-    playUntil(world, (g) => g.ledger.wave >= 11 && g.banner !== null && g.banner.life > 0.9 && g.banner.life < 1.8, 150, makePilot(world.seed + 17));
+    playUntil(world, (g) => g.ledger.wave >= 10 && g.banner !== null && g.banner.life > 0.9 && g.banner.life < 1.8, 200, makePilot(world.seed + 17));
     return `late: wave ${world.ledger.wave}, ring ${Math.round(world.arena.radius)}px, ${world.skiff.lives} lives, banner ${world.banner ? Math.round(world.banner.life * 10) / 10 : 0}`;
+  }
+  if (name === 'golem') {
+    // The set piece: a golem core still in play with its guard ring, and danger near the skiff.
+    playUntil(world, (g) => g.bodies.some((b) => b.kind === 'core' && b.shielded) && g.bodies.filter((b) => b.anchor !== null).length >= 5 && g.ledger.chain >= 6 && threatGap(g) < 300, 120, makePilot(world.seed + 23));
+    const core = world.bodies.find((b) => b.kind === 'core');
+    return `golem: wave ${world.ledger.wave}, chain ${world.ledger.chain}, core ${core ? 'in play' : 'gone'}, score ${world.ledger.score}`;
   }
   if (name === 'over') {
     playUntilOver(world, 420, makePilot(world.seed + 29));

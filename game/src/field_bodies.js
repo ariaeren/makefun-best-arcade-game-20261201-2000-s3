@@ -11,10 +11,11 @@ import { flip, span } from './rng_stream.js';
 
 export const KIND_SPARK = 'spark';
 export const KIND_MINE = 'mine';
+export const KIND_CORE = 'core';
 
 /** A body of `kind`, its own pole, free of the field until it is pushed. */
 export function makeBody(kind, pole, x, y, vx, vy, rng) {
-  const shape = kind === KIND_SPARK ? ENTITY.spark : ENTITY.mine;
+  const shape = kind === KIND_CORE ? ENTITY.core : kind === KIND_SPARK ? ENTITY.spark : ENTITY.mine;
   return {
     kind,
     pole,
@@ -34,10 +35,63 @@ export function makeBody(kind, pole, x, y, vx, vy, rng) {
     bounce: 0,
     // The last few positions, oldest first: what makes a moving body read as moving in a still frame.
     wake: [],
+    // A guard of the golem ring: the core it holds formation around, and where on that ring it sits.
+    anchor: null,
+    orbitAngle: 0,
+    orbitOffset: 0,
+    orbitRadius: 0,
     // Fades in over this many seconds, so a spawn is never an unavoidable death.
     born: 0.42,
     age: 0,
   };
+}
+
+/**
+ * Puts a mine into a golem's guard ring: it stops obeying the pole field and holds formation instead,
+ * which is what makes a golem a wall of danger built around a pile of money.
+ */
+export function attachGuard(core, guard, angle, radius) {
+  guard.anchor = core;
+  guard.orbitOffset = angle - core.orbitAngle;
+  guard.orbitRadius = radius;
+  guard.born = Math.max(guard.born, 0.55);
+  guard.vx = 0;
+  guard.vy = 0;
+  return guard;
+}
+
+/**
+ * Sets a guard free, which is what the purge does to a ring. The shove is derived from where the guard
+ * stands on the ring, not from a random draw: the same seed then plays the same run in the browser and
+ * in the tool that chooses it, which is what makes a photographed frame reproducible.
+ */
+export function releaseGuard(guard) {
+  if (guard.anchor === null) return false;
+  const dx = guard.x - guard.anchor.x;
+  const dy = guard.y - guard.anchor.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const outward = 150 + (guard.orbitAngle % 1) * 90;
+  guard.anchor = null;
+  guard.flare = 1;
+  guard.vx = (dx / len) * outward - (dy / len) * 70;
+  guard.vy = (dy / len) * outward + (dx / len) * 70;
+  return true;
+}
+
+/** A golem: one core and the guards that ring it, as a flat list the world can append to. */
+export function makeGolem(arena, rng, at, pole) {
+  const core = makeBody(KIND_CORE, pole, at.x, at.y, span(rng, -34, 34), span(rng, -34, 34), rng);
+  core.orbitAngle = span(rng, 0, Math.PI * 2);
+  core.orbitRadius = ENTITY.core.orbit;
+  core.spin = 0;
+  const parts = [core];
+  for (let index = 0; index < ENTITY.core.guards; index += 1) {
+    const angle = core.orbitAngle + (index / ENTITY.core.guards) * Math.PI * 2;
+    const guard = makeBody(KIND_MINE, index % 2 === 0 ? 1 : -1, at.x + Math.cos(angle) * ENTITY.core.orbit, at.y + Math.sin(angle) * ENTITY.core.orbit, 0, 0, rng);
+    attachGuard(core, guard, angle, ENTITY.core.orbit);
+    parts.push(guard);
+  }
+  return parts;
 }
 
 /** A body entering just inside the ring at `angle`, drifting across the arena. */
@@ -58,6 +112,22 @@ export function advanceBody(body, arena, dt, ax, ay) {
   body.age += dt;
   if (body.born > 0) body.born = Math.max(0, body.born - dt);
   body.flare = Math.max(0, body.flare - dt * 2.4);
+
+  // A golem's core turns its ring; the guards ride that ring instead of obeying the pole field.
+  if (body.kind === KIND_CORE) body.orbitAngle += ENTITY.core.spin * dt;
+  if (body.anchor !== null) {
+    if (body.anchor.alive === false) {
+      // The only way a guard is set free on its own: its core is gone.
+      body.anchor = null;
+    } else {
+      const angle = body.anchor.orbitAngle + body.orbitOffset;
+      body.orbitAngle = angle;
+      body.x = body.anchor.x + Math.cos(angle) * body.orbitRadius;
+      body.y = body.anchor.y + Math.sin(angle) * body.orbitRadius;
+      body.spin += dt * 2.2;
+      return;
+    }
+  }
 
   const drag = Math.exp(-FIELD.drag * dt);
   body.vx = (body.vx + ax * dt) * drag;

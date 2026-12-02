@@ -45,6 +45,8 @@ export const FIELD = {
 export const ENTITY = {
   spark: { radius: 10, mass: 0.45 },
   mine: { radius: 14, mass: 2 },
+  // The golem: a core worth a wave's worth of points, carried by a ring of mines that holds formation.
+  core: { radius: 26, mass: 0.9, guards: 6, orbit: 82, spin: 1.1, bonus: 3000, shield: 3 },
   // A body thrown at the wall keeps some of its speed and comes back: that is what makes a shove a decision.
   maxCount: 126,
   restitute: 0.55,
@@ -60,6 +62,10 @@ export const WAVE = {
   // From this wave on, a slow crosswind swirls the whole field.
   stormFrom: 4,
   stormSwirl: 0.22,
+  // A golem arrives on every third wave from its sixth: the run's set pieces are where a player can
+  // expect them, which is what makes an escalation readable rather than random.
+  golemFrom: 6,
+  golemEvery: 3,
   // Seconds the wave banner holds before the ring starts closing.
   bannerSeconds: 1.15,
 };

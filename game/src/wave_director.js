@@ -2,8 +2,8 @@
 // and a formation is a shape the bodies are laid out in. Simple scatter first; corridors, vaults and
 // sieges later, once the player knows the pole rule well enough to be threatened with geometry.
 
-import { ARENA, WAVE } from './config.js';
-import { KIND_MINE, KIND_SPARK, makeBody } from './field_bodies.js';
+import { ARENA, ENTITY, WAVE } from './config.js';
+import { KIND_MINE, KIND_SPARK, makeBody, makeGolem } from './field_bodies.js';
 import { ringPoint } from './arena_ring.js';
 import { flip, span } from './rng_stream.js';
 
@@ -125,6 +125,23 @@ export const PATTERNS = [
     },
   },
   {
+    name: 'GOLEM',
+    from: 6,
+    /** A golem: a core worth a wave of points, ringed by mines that hold formation. The vault comes to you. */
+    build(arena, rng, counts) {
+      const bodies = [];
+      const golem = makeGolem(arena, rng, place(arena, rng() * Math.PI * 2, 0.42), flip(rng));
+      bodies.push(...golem);
+      for (let index = 0; index < Math.max(4, counts.sparks - 4); index += 1) {
+        bodies.push(bodyAt(KIND_SPARK, arena, rng, place(arena, rng() * Math.PI * 2, 0.2 + rng() * 0.6)));
+      }
+      for (let index = 0; index < Math.round(counts.mines * 0.6); index += 1) {
+        bodies.push(bodyAt(KIND_MINE, arena, rng, place(arena, rng() * Math.PI * 2, 0.3 + rng() * 0.6)));
+      }
+      return bodies;
+    },
+  },
+  {
     name: 'MAELSTROM',
     from: 14,
     /** Two counter-spirals: the field itself is moving, and the storm crosswind does the rest. */
@@ -160,11 +177,14 @@ export function formationsAt(number) {
 
 /**
  * What wave `number` is: its formation's name, how many bodies it brings and its builder. Formations
- * rotate in the order they unlock, so a run reads as a sequence rather than a lottery.
+ * rotate in the order they unlock, and a golem arrives on every third wave from its sixth: the run
+ * reads as a sequence of set pieces, not a lottery.
  */
 export function planWave(number, rng) {
+  const golemWave = number >= WAVE.golemFrom && (number - WAVE.golemFrom) % WAVE.golemEvery === 0;
+  const golem = PATTERNS.find((pattern) => pattern.name === 'GOLEM');
   const pool = formationsAt(number);
-  const pattern = pool[Math.floor(rng() * pool.length) % pool.length];
+  const pattern = golemWave ? golem : pool[Math.floor(rng() * pool.length) % pool.length];
   return {
     number,
     formation: pattern.name,
@@ -177,7 +197,7 @@ export function planWave(number, rng) {
 /** Builds a wave's bodies, staggered so the field fades in from the middle outward. */
 export function composeField(plan, arena, rng) {
   const bodies = plan.build(arena, rng, { sparks: plan.sparks, mines: plan.mines });
-  const live = bodies.slice(0, 2 + Math.floor(bodies.length * 0.85));
+  const live = bodies.slice(0, ENTITY.maxCount);
   live.forEach((body, index) => {
     body.born = Math.min(1.4, 0.2 + index * 0.012);
   });

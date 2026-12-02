@@ -26,25 +26,26 @@ export function multiplierOf(ledger) {
 }
 
 /**
- * Bank one spark. `nearestMine` is the distance to the closest live mine, so a grab made with a mine
- * at the skiff's shoulder pays the nerve bonus as well as the spark.
+ * Bank one spark, or one golem core (`bonus`, on top of the spark's own pay). `nearestMine` is the
+ * distance to the closest live mine, so a grab made with a mine at the skiff's shoulder pays the nerve
+ * bonus as well as the spark.
  */
-export function bankSpark(ledger, nearestMine) {
+export function bankSpark(ledger, nearestMine, bonus = 0) {
   ledger.chain += 1;
   ledger.chainTimer = CHAIN.windowSeconds;
   ledger.bestChain = Math.max(ledger.bestChain, ledger.chain);
   ledger.sparks += 1;
   const multiplier = multiplierOf(ledger);
-  let points = CHAIN.pointsPerSpark * multiplier;
+  let points = CHAIN.pointsPerSpark * multiplier + bonus * multiplier;
   const labels = [`+${points}`];
   if (nearestMine <= ledger.nerveRadius) {
-    const bonus = 240 * multiplier;
-    points += bonus;
+    const extra = 240 * multiplier;
+    points += extra;
     ledger.nerve += 1;
-    labels.push(`NERVE +${bonus}`);
+    labels.push(`NERVE +${extra}`);
   }
   ledger.score += points;
-  return { points, multiplier, labels };
+  return { points, multiplier, labels, bonus: bonus > 0 };
 }
 
 /** Lets the chain lapse: returns true on the frame it broke, so the game can say so. */
