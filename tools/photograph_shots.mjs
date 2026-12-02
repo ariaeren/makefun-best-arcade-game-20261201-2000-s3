@@ -110,7 +110,15 @@ mkdirSync(outDir, { recursive: true });
 for (const shot of shots) {
   const chosen = findSeed(shot.scene, shot.seed);
   await page.goto(`http://127.0.0.1:8123/index.html?shot=${shot.scene}&seed=${chosen.seed}`, { waitUntil: 'load' });
-  await page.waitForFunction('window.__shotReady === true', null, { timeout: 180_000 });
+  try {
+    await page.waitForFunction('window.__shotReady === true', null, { timeout: 180_000 });
+  } catch (error) {
+    // A frame that never staged is a code error, not a slow one: say what the page said, then stop.
+    for (const line of [...new Set(trouble)]) console.log(`  ${line}`);
+    server.kill();
+    await browser.close();
+    throw new Error(`${shot.scene} never staged: ${error.name}`);
+  }
   const note = await page.evaluate('window.__shotNote ?? ""');
   await page.locator('canvas').screenshot({ path: resolve(outDir, shot.name), type: 'jpeg', quality });
   const bytes = statSync(resolve(outDir, shot.name)).size;

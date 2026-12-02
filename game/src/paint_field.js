@@ -205,14 +205,14 @@ export function drawBodies(ctx, world) {
     ctx.globalAlpha = Math.max(0.15, Math.min(1, appear));
     ctx.translate(body.x, body.y);
     ctx.rotate(body.spin);
-    if (body.kind === 'spark') drawSpark(ctx, body, ink, world);
-    else drawMine(ctx, body, ink, world);
+    if (body.kind === 'spark') drawSparkShape(ctx, body, ink, world.time);
+    else drawMineShape(ctx, body, ink);
     ctx.restore();
   }
 }
 
 /** A spark: a solid diamond of its pole's colour with a dark heart — money at a glance. */
-function drawSpark(ctx, body, ink, world) {
+export function drawSparkShape(ctx, body, ink, time = 0) {
   const r = body.radius * VISUAL.spark * (1 + body.flare * 0.35);
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = INK.paper;
@@ -232,7 +232,7 @@ function drawSpark(ctx, body, ink, world) {
   ctx.beginPath();
   ctx.arc(0, 0, Math.max(1.8, r * 0.3), 0, Math.PI * 2);
   ctx.fill();
-  const beat = 0.5 + 0.5 * Math.sin(world.time * 4 + body.spin * 3);
+  const beat = 0.5 + 0.5 * Math.sin(time * 4 + body.spin * 3);
   ctx.globalAlpha = 0.45 * beat;
   ctx.strokeStyle = ink.ink;
   ctx.lineWidth = 1.5;
@@ -242,7 +242,7 @@ function drawSpark(ctx, body, ink, world) {
 }
 
 /** A mine: a hollow spiked hull with a cross — never money, at any size. */
-function drawMine(ctx, body, ink, world) {
+export function drawMineShape(ctx, body, ink) {
   const r = body.radius * VISUAL.mine * (1 + body.flare * 0.3);
   const spikes = 6;
   ctx.lineWidth = 3.4;

@@ -7,7 +7,7 @@ import { MODE, createWorld, startRun, stepWorld } from './world_sim.js';
 import { attachInput } from './read_input.js';
 import { shakeOffset } from './burst_effects.js';
 import { drawArenaRing, drawBackplate, drawBodies, drawEffects, drawPoleTethers, drawSkiff, drawTint } from './paint_field.js';
-import { drawBanner, drawLives, drawLegend, drawScoreBar, drawStatusBand, drawWaveTag } from './paint_hud.js';
+import { drawBanner, drawLives, drawLegend, drawScoreBar, drawSideRails, drawStatusBand, drawWaveTag } from './paint_hud.js';
 import { drawOverCard, drawPauseCard, drawTitleCard, drawBezel } from './paint_cards.js';
 import { openAudio, setMuted, isMuted } from './sound_synthesizer.js';
 import { stageScene, makePilot, pilotOrder } from './shot_scenes.js';
@@ -96,6 +96,7 @@ function paint(time) {
     drawWaveTag(ctx, world);
     drawLives(ctx, world);
     drawStatusBand(ctx, world);
+    drawSideRails(ctx, world);
     if (world.mode !== MODE.OVER) drawLegend(ctx, world);
   }
   if (world.mode === MODE.PLAY || world.mode === MODE.PAUSE) drawBanner(ctx, world);

@@ -3,8 +3,9 @@
 // pole the skiff is holding in the middle. All of it in the game's own letterforms.
 
 import { CHAIN, INK, PLAYER, POLARITY, PULSE } from './config.js';
-import { drawLine, measureLine } from './stroke_font.js';
-import { inkOf } from './paint_field.js';
+import { drawLine, fitLine, measureLine } from './stroke_font.js';
+import { drawMineShape, drawSparkShape, inkOf } from './paint_field.js';
+import { formationsAt } from './wave_director.js';
 
 /** Score across the top centre, the biggest thing on the screen apart from the field. */
 export function drawScoreBar(ctx, world) {
@@ -79,6 +80,57 @@ export function drawStatusBand(ctx, world) {
   drawLine(ctx, 'PURGE PULSE', 976, 646, 14, { color: INK.dim, weight: 0.2, tracking: 0.5 });
   drawLine(ctx, ready ? 'READY  SHIFT' : 'CHARGING', 976, 666, 22, { color: ready ? INK.good : INK.dim, weight: 0.2, glow: ready ? 14 : 0 });
   meter(ctx, 976, 692, 264, 7, ready ? 1 : 1 - world.pulseCool / PULSE.cooldownSeconds, ready ? INK.good : INK.dim);
+}
+
+/**
+ * The cabinet's side rails. The arena is a circle, and a circle on a wide screen leaves two dark
+ * margins: they carry the run's ladder on the left and the field's key on the right, so a still frame
+ * says how far the game escalates and what its shapes mean without anyone having to play it.
+ */
+export function drawSideRails(ctx, world) {
+  const ink = inkOf(world.skiff.pole);
+  const wave = world.ledger.wave;
+
+  panel(ctx, 22, 132, 176, 434, INK.line);
+  fitLine(ctx, 'WAVE LADDER', 40, 148, 140, 13, { color: INK.dim, weight: 0.22, tracking: 0.4 });
+  const ladder = formationsAt(Math.max(wave, 1)).slice(-7);
+  ladder.forEach((formation, index) => {
+    const current = index === ladder.length - 1;
+    const y = 176 + index * 54;
+    fitLine(ctx, `W${String(formation.from).padStart(2, '0')}`, 40, y, 140, 11, { color: current ? ink.ink : INK.dim, weight: 0.26, tracking: 0.3 });
+    fitLine(ctx, formation.name, 40, y + 16, 140, current ? 15 : 12, { color: current ? INK.paper : INK.dim, weight: 0.22, tracking: 0.26, glow: current ? 12 : 0 });
+    ctx.save();
+    ctx.globalAlpha = current ? 0.9 : 0.28;
+    ctx.strokeStyle = current ? ink.ink : INK.line;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(40, y + 38);
+    ctx.lineTo(180, y + 38);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  panel(ctx, 1082, 132, 176, 434, INK.line);
+  fitLine(ctx, 'FIELD KEY', 1100, 148, 140, 13, { color: INK.dim, weight: 0.22, tracking: 0.4 });
+  const rows = [
+    { kind: 'spark', pole: 1, label: 'SPARK +' },
+    { kind: 'spark', pole: -1, label: 'SPARK -' },
+    { kind: 'mine', pole: 1, label: 'MINE +' },
+    { kind: 'mine', pole: -1, label: 'MINE -' },
+  ];
+  rows.forEach((row, index) => {
+    const y = 200 + index * 68;
+    const sample = { kind: row.kind, pole: row.pole, radius: row.kind === 'spark' ? 10 : 14, flare: 0, bounce: 0, spin: 0.2 * index };
+    ctx.save();
+    ctx.translate(1116, y + 12);
+    if (row.kind === 'spark') drawSparkShape(ctx, sample, inkOf(row.pole), 0);
+    else drawMineShape(ctx, sample, inkOf(row.pole));
+    ctx.restore();
+    fitLine(ctx, row.label, 1146, y + 6, 112, 13, { color: inkOf(row.pole).ink, weight: 0.24, tracking: 0.26 });
+  });
+  fitLine(ctx, 'MATCH PUSHES', 1100, 478, 140, 12, { color: ink.ink, weight: 0.24, tracking: 0.2 });
+  fitLine(ctx, 'OPPOSITE PULLS', 1100, 500, 140, 12, { color: inkOf(-world.skiff.pole).ink, weight: 0.24, tracking: 0.2 });
+  fitLine(ctx, `RUN ${Math.floor(world.runTime)} SEC`, 1100, 532, 140, 11, { color: INK.dim, weight: 0.26, tracking: 0.3 });
 }
 
 /** A wave's announcement, big and centred, fading out on its own clock. */

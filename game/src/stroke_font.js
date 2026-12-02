@@ -130,6 +130,20 @@ export function drawLine(ctx, text, x, y, size, opts = {}) {
   return width;
 }
 
+/** The size at which `text` first fits inside `max` pixels, never below `floor`. */
+export function fitSize(text, max, size, tracking = 0.24, floor = 7) {
+  let s = size;
+  while (s > floor && measureLine(text, s, tracking) > max) s -= 0.5;
+  return s;
+}
+
+/** Draws `text` at (x, y) shrunk until it fits within `max` pixels from x. Returns the width drawn. */
+export function fitLine(ctx, text, x, y, max, size, opts = {}) {
+  const tracking = opts.tracking ?? 0.24;
+  const s = fitSize(text, max, size, tracking);
+  return drawLine(ctx, text, x, y, s, { ...opts, tracking });
+}
+
 /** True when every character of `text` has a letterform, so a caller can fall back for the rest. */
 export function supportsLine(text) {
   return [...String(text).toUpperCase()].every((ch) => ch in GLYPHS);

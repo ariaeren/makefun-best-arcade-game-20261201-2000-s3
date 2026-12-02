@@ -10,8 +10,8 @@ import { ARENA, CHAIN, ENTITY, FIELD, PULSE } from './config.js';
 import { stepWorld } from './world_sim.js';
 import { makeRng } from './rng_stream.js';
 
-const DECIDE_EVERY = 0.1;
-const LOOK_AHEAD = 1.35;
+const DECIDE_EVERY = 0.14;
+const LOOK_AHEAD = 1.1;
 
 // Every direction it can head, under either pole: the pilot is choosing the same decision the player is.
 const PLANS = [];
@@ -62,14 +62,18 @@ function choosePlan(world) {
   return best;
 }
 
-/**
- * Rolls the field forward under `plan` and scores the end of it: sparks banked, the distance kept from
- * every mine, and how much of the field is still reachable. Returns { value, risk }.
- */
+/** Rolls the field forward under `plan` and scores the end of it. Only the bodies near the skiff are
+ * simulated: the far half of the field cannot change this frame's decision, and leaving it out is what
+ * makes the pilot cheap enough to run over whole runs. */
 function judge(world, plan) {
-  const field = world.bodies
+  const skiff0 = world.skiff;
+  const near = world.bodies
     .filter((body) => body.alive && body.born <= 0)
-    .map((body) => ({ x: body.x, y: body.y, vx: body.vx, vy: body.vy, pole: body.pole, kind: body.kind, radius: body.radius, mass: body.mass, riding: body.riding, ringAngle: body.ringAngle, born: 0, age: body.age, spin: 0, flare: 0, alive: true }));
+    .map((body) => ({ body, gap: Math.hypot(body.x - skiff0.x, body.y - skiff0.y) }))
+    .sort((a, b) => a.gap - b.gap)
+    .slice(0, 22)
+    .map(({ body }) => ({ x: body.x, y: body.y, vx: body.vx, vy: body.vy, pole: body.pole, kind: body.kind, radius: body.radius, mass: body.mass, alive: true }));
+  const field = near;
   const skiff = { x: world.skiff.x, y: world.skiff.y, vx: world.skiff.vx, vy: world.skiff.vy, pole: plan.flip ? -world.skiff.pole : world.skiff.pole, radius: world.skiff.radius };
   const wave = world.ledger.wave;
 
@@ -209,12 +213,14 @@ export function stageScene(name, world) {
   }
   if (name === 'cover') {
     // The moment worth printing: a chain running, a crowd of bodies, and a mine already on its way.
-    playUntil(world, (g) => g.ledger.chain >= 10 && g.bodies.length >= 26 && threatGap(g) < 210, 90, makePilot(world.seed + 5));
+    // The moment worth printing: a chain running, a crowd already faded in, a mine arriving — and the
+    // wave's own announcement already gone, so nothing stands between the judge and the field.
+    playUntil(world, (g) => g.ledger.chain >= 10 && g.bodies.filter((b) => b.born <= 0).length >= 30 && threatGap(g) < 210 && g.banner.life <= 0, 60, makePilot(world.seed + 5));
     return `cover: wave ${world.ledger.wave}, chain ${world.ledger.chain}, ${world.bodies.length} bodies, threat ${Math.round(threatGap(world))}px`;
   }
   if (name === 'late') {
     // Caught while the wave's own announcement is still on screen: the escalation says itself.
-    playUntil(world, (g) => g.ledger.wave >= 11 && g.banner !== null && g.banner.life > 0.9 && g.banner.life < 1.8, 220, makePilot(world.seed + 17));
+    playUntil(world, (g) => g.ledger.wave >= 11 && g.banner !== null && g.banner.life > 0.9 && g.banner.life < 1.8, 150, makePilot(world.seed + 17));
     return `late: wave ${world.ledger.wave}, ring ${Math.round(world.arena.radius)}px, ${world.skiff.lives} lives, banner ${world.banner ? Math.round(world.banner.life * 10) / 10 : 0}`;
   }
   if (name === 'over') {
